@@ -1,0 +1,198 @@
+// =============================================
+// firebase.js — Firebase initialization & auth
+// =============================================
+
+// ─── PASTE YOUR FIREBASE CONFIG HERE ────────────────────────────────────────
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyDq3KHu0ZnGFBG0Vm6xueumT_06cuFPT70",
+  authDomain:        "flappyomu.firebaseapp.com",
+  projectId:         "flappyomu",
+  storageBucket:     "flappyomu.firebasestorage.app",
+  messagingSenderId: "778128915766",
+  appId:             "1:778128915766:web:9721a6bb2ad8fb76dc4797"
+};
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { initializeApp }                       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged }
+                                               from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc,
+         collection, query, orderBy, limit, getDocs,
+         addDoc, where, serverTimestamp, Timestamp }
+                                               from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+let app, auth, db, currentUser = null;
+
+export async function initApp() {
+  try {
+    app  = initializeApp(FIREBASE_CONFIG);
+    auth = getAuth(app);
+    db   = getFirestore(app);
+
+    await new Promise((resolve) => {
+      const unsub = onAuthStateChanged(auth, async (user) => {
+        unsub();
+        if (user) {
+          currentUser = user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+        // Ensure player doc exists
+        await ensurePlayerDoc(currentUser.uid);
+        resolve();
+      });
+    });
+
+    console.log("[Firebase] Ready — uid:", currentUser.uid);
+  } catch (err) {
+    console.error("[Firebase] Init failed:", err);
+  }
+}
+
+async function ensurePlayerDoc(uid) {
+  const ref = doc(db, "players", uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) {
+    await setDoc(ref, {
+      player_id:          uid,
+      best_score:         0,
+      total_games_played: 0,
+      favorite_character: null,
+      last_played_time:   null,
+      created_at:         serverTimestamp()
+    });
+  }
+}
+
+// ─── Player data ─────────────────────────────────────────────────────────────
+export function getCurrentUser() { return currentUser; }
+
+export async function getPlayerData() {
+  if (!currentUser) return null;
+  try {
+    const snap = await getDoc(doc(db, "players", currentUser.uid));
+    return snap.exists() ? snap.data() : null;
+  } catch { return null; }
+}
+
+export async function updatePlayerData(data) {
+  if (!currentUser) return;
+  try {
+    await updateDoc(doc(db, "players", currentUser.uid), data);
+  } catch (err) {
+    console.error("[Firebase] updatePlayerData:", err);
+  }
+}
+
+// ─── Score submission ─────────────────────────────────────────────────────────
+// Rate limit: store last submission time in memory
+let lastSubmitTime = 0;
+const SUBMIT_COOLDOWN_MS = 4000; // 4 seconds between submissions
+
+export async function submitScore(score, characterId) {
+  if (!currentUser) return false;
+  if (score <= 0) return false;
+
+  const now = Date.now();
+  if (now - lastSubmitTime < SUBMIT_COOLDOWN_MS) {
+    console.warn("[Firebase] Score submission throttled");
+    return false;
+  }
+  lastSubmitTime = now;
+
+  // Reject obviously impossible scores (e.g., > 999)
+  if (score > 999) { console.warn("[Firebase] Score rejected: too high"); return false; }
+
+  try {
+    // Write to leaderboard collection
+    await addDoc(collection(db, "leaderboard"), {
+      player_id:      currentUser.uid,
+      score,
+      character_used: characterId,
+      timestamp:      serverTimestamp()
+    });
+
+    // Update player best
+    const pData = await getPlayerData();
+    const updates = {
+      total_games_played: (pData?.total_games_played ?? 0) + 1,
+      favorite_character: characterId,
+      last_played_time:   serverTimestamp()
+    };
+    if (score > (pData?.best_score ?? 0)) {
+      updates.best_score = score;
+    }
+    await updatePlayerData(updates);
+    return true;
+  } catch (err) {
+    console.error("[Firebase] submitScore:", err);
+    return false;
+  }
+}
+
+// ─── Leaderboard queries ───────────────────────────────────────────────────────
+export async function getGlobalLeaderboard(topN = 100) {
+  try {
+    // We query by best score per player by using the players collection
+    const q = query(
+      collection(db, "players"),
+      orderBy("best_score", "desc"),
+      limit(topN)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(d => d.data()).filter(p => p.best_score > 0);
+  } catch (err) {
+    console.error("[Firebase] getGlobalLeaderboard:", err);
+    return [];
+  }
+}
+
+export async function getDailyLeaderboard(topN = 20) {
+  try {
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    const ts = Timestamp.fromDate(midnight);
+
+    const q = query(
+      collection(db, "leaderboard"),
+      where("timestamp", ">=", ts),
+      orderBy("timestamp", "desc"),
+      orderBy("score", "desc"),
+      limit(200)
+    );
+    const snap = await getDocs(q);
+    // Deduplicate — keep best score per player today
+    const seen = new Map();
+    for (const d of snap.docs) {
+      const data = d.data();
+      const existing = seen.get(data.player_id);
+      if (!existing || data.score > existing.score) {
+        seen.set(data.player_id, data);
+      }
+    }
+    return [...seen.values()]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topN);
+  } catch (err) {
+    console.error("[Firebase] getDailyLeaderboard:", err);
+    return [];
+  }
+}
+
+export async function getPlayerRank(uid) {
+  try {
+    const q = query(
+      collection(db, "players"),
+      orderBy("best_score", "desc")
+    );
+    const snap = await getDocs(q);
+    const rows = snap.docs.map(d => d.data()).filter(p => p.best_score > 0);
+    const idx  = rows.findIndex(p => p.player_id === uid);
+    return idx === -1 ? null : idx + 1;
+  } catch {
+    return null;
+  }
+}
+
+export { db, auth };

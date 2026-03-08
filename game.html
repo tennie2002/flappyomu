@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Flappy Idol Fanclub — Play</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body class="game-page">
+
+  <!-- GAME WRAPPER -->
+  <div class="game-wrapper" id="gameWrapper">
+
+    <!-- TOP HUD -->
+    <div class="game-hud" id="gameHud">
+      <div class="hud-panel hud-score">
+        <div class="hud-label">SCORE</div>
+        <div class="hud-value" id="hudScore">0</div>
+      </div>
+      <div class="hud-panel hud-char">
+        <div class="hud-char-avatar" id="hudCharAvatar"></div>
+        <div class="hud-char-name" id="hudCharName">—</div>
+      </div>
+      <div class="hud-panel hud-best">
+        <div class="hud-label">BEST</div>
+        <div class="hud-value" id="hudBest">0</div>
+      </div>
+    </div>
+
+    <!-- CANVAS -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- START OVERLAY -->
+    <div class="game-overlay" id="overlayStart">
+      <div class="overlay-card">
+        <div class="overlay-char-preview" id="startCharPreview"></div>
+        <h2 class="overlay-title">Ready?</h2>
+        <p class="overlay-hint">Tap, click, or press<br/><kbd>Space</kbd> to start flying!</p>
+        <button class="btn btn-primary btn-xl" id="btnOverlayStart">🚀 Fly!</button>
+        <button class="btn btn-ghost btn-sm" onclick="window.location.href='index.html'">← Change Idol</button>
+      </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div class="game-overlay hidden" id="overlayPause">
+      <div class="overlay-card">
+        <h2 class="overlay-title">⏸ Paused</h2>
+        <button class="btn btn-primary btn-xl" id="btnResume">▶ Resume</button>
+        <button class="btn btn-ghost btn-sm" id="btnPauseRestart">↺ Restart</button>
+        <button class="btn btn-ghost btn-sm" onclick="window.location.href='index.html'">← Main Menu</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div class="game-overlay hidden" id="overlayGameOver">
+      <div class="overlay-card gameover-card">
+        <div class="gameover-header">
+          <div class="gameover-idol" id="gameoverIdol"></div>
+          <h2 class="overlay-title gameover-title">Game Over</h2>
+        </div>
+        <div class="gameover-stats">
+          <div class="stat-box">
+            <div class="stat-label">Your Score</div>
+            <div class="stat-value" id="goScore">0</div>
+          </div>
+          <div class="stat-box stat-box-accent">
+            <div class="stat-label">Personal Best</div>
+            <div class="stat-value" id="goBest">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Global Rank</div>
+            <div class="stat-value" id="goRank">#—</div>
+          </div>
+        </div>
+
+        <div class="gameover-share" id="shareArea">
+          <div class="share-text" id="shareText"></div>
+          <div class="share-btns">
+            <button class="btn btn-ghost btn-sm" id="btnCopyScore">📋 Copy</button>
+            <button class="btn btn-ghost btn-sm" id="btnShareLink">🔗 Share</button>
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button class="btn btn-primary" id="btnRetry">↺ Retry</button>
+          <button class="btn btn-secondary" onclick="window.location.href='index.html'">🎭 Change</button>
+          <button class="btn btn-secondary" onclick="window.location.href='leaderboard.html'">🏆 Board</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE BUTTON -->
+    <button class="pause-btn" id="pauseBtn" title="Pause">⏸</button>
+
+  </div>
+
+  <script type="module">
+    import { initApp } from './firebase.js';
+    import { initGame } from './game.js';
+    import { initShare } from './share.js';
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initApp();
+
+      // Check a character was selected
+      const charId = sessionStorage.getItem('selectedCharId');
+      if (!charId) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      initGame();
+      initShare();
+    });
+  </script>
+</body>
+</html>

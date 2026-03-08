@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard — Flappy Idol Fanclub</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body class="leaderboard-page">
+
+  <div class="bg-particles" id="bgParticles"></div>
+
+  <div class="lb-wrapper">
+    <!-- Header -->
+    <div class="lb-header">
+      <button class="btn btn-icon" onclick="window.location.href='index.html'">←</button>
+      <div class="lb-header-center">
+        <h1 class="lb-title">🏆 Leaderboard</h1>
+      </div>
+      <button class="btn btn-icon lb-refresh-btn" id="btnRefresh" title="Refresh">⟳</button>
+    </div>
+
+    <!-- Tab switcher -->
+    <div class="lb-tabs">
+      <button class="lb-tab active" id="tabAll" data-tab="all">🌍 All Time</button>
+      <button class="lb-tab" id="tabDaily" data-tab="daily">☀️ Today</button>
+    </div>
+
+    <!-- My rank banner -->
+    <div class="lb-my-rank hidden" id="myRankBanner">
+      <div class="my-rank-label">Your Rank</div>
+      <div class="my-rank-value" id="myRankValue">#—</div>
+      <div class="my-rank-score" id="myRankScore">Score: —</div>
+    </div>
+
+    <!-- Loading -->
+    <div class="lb-loading" id="lbLoading">
+      <div class="spinner"></div>
+      <p>Loading scores…</p>
+    </div>
+
+    <!-- Board -->
+    <div class="lb-board hidden" id="lbBoard">
+      <!-- Top 3 podium -->
+      <div class="lb-podium" id="lbPodium"></div>
+
+      <!-- Rows 4-100 -->
+      <div class="lb-list" id="lbList"></div>
+
+      <div class="lb-empty hidden" id="lbEmpty">
+        <p>No scores yet — be the first to fly! 🚀</p>
+        <a class="btn btn-primary" href="index.html">Play Now</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initApp } from './firebase.js';
+    import { initLeaderboard } from './leaderboard.js';
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initApp();
+      initLeaderboard();
+    });
+  </script>
+</body>
+</html>

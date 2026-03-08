@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flappy Idol Fanclub ✦</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body class="index-page">
+
+  <!-- Animated background particles -->
+  <div class="bg-particles" id="bgParticles"></div>
+
+  <!-- HERO SCREEN -->
+  <div class="screen active" id="screenHero">
+    <div class="hero-inner">
+      <div class="logo-area">
+        <div class="logo-icon">🐦</div>
+        <h1 class="logo-text">Flappy Idol<br/><span>Fanclub</span></h1>
+        <p class="logo-sub">✦ Choose Your Idol · Fly Through the Sky ✦</p>
+      </div>
+
+      <div id="heroPlayerInfo" class="hero-player-info hidden">
+        <span class="pinfo-label">Welcome back!</span>
+        <span class="pinfo-best" id="heroBest">Best: —</span>
+        <span class="pinfo-games" id="heroGames">Games: —</span>
+      </div>
+
+      <div class="hero-btns">
+        <button class="btn btn-primary btn-xl" id="btnSelectChar">
+          <span>✦ Select Your Idol</span>
+        </button>
+        <button class="btn btn-ghost" id="btnLeaderboard" onclick="window.location.href='leaderboard.html'">
+          🏆 Leaderboard
+        </button>
+      </div>
+
+      <div class="hero-hint">Tap · Click · Spacebar to fly</div>
+    </div>
+  </div>
+
+  <!-- CHARACTER SELECTION SCREEN -->
+  <div class="screen" id="screenCharSelect">
+    <div class="charselect-inner">
+      <div class="charselect-header">
+        <button class="btn btn-icon" id="btnBackHero">←</button>
+        <h2 class="charselect-title">Choose Your Idol</h2>
+        <div class="charselect-sub">Who will you fly with today?</div>
+      </div>
+
+      <div class="char-grid" id="charGrid">
+        <!-- Populated by ui.js -->
+      </div>
+
+      <div class="charselect-footer">
+        <div class="selected-preview" id="selectedPreview">
+          <div class="selected-preview-label">No idol selected yet</div>
+        </div>
+        <button class="btn btn-primary btn-xl" id="btnStartGame" disabled>
+          🚀 Start Flying!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initApp } from './firebase.js';
+    import { initUI } from './ui.js';
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initApp();
+      initUI();
+    });
+  </script>
+</body>
+</html>
